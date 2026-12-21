@@ -1,0 +1,16 @@
+{
+  "name": "Stickdatei-Generator",
+  "short_name": "Sticken",
+  "description": "Bild oder Text in PES/DST-Stickdateien umwandeln",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e7e4df",
+  "theme_color": "#c8371e",
+  "lang": "de",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

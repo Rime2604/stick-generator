@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stickdatei-Generator</title>
+<meta name="claude:search" content="Ein Werkzeug, das aus einem Bild oder einem getippten Spruch automatisch eine Stickdatei macht. Man lädt ein Foto oder Logo hoch oder tippt Text, stellt Größe, Farben, Satin, Rand und Drehung ein, sieht eine Stichvorschau mit Abspielfunktion und lädt PES und DST für eine Brother-Stickmaschine herunter. Ähnlich wie ein automatisches Digitalisierungsprogramm, läuft komplett im Browser und am Handy.">
+<meta name="theme-color" content="#c8371e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sticken">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Anton&family=Bebas+Neue&family=Caveat+Brush&family=Dancing+Script:wght@700&family=Fredoka:wght@600&family=Lobster&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#23201d);--ink:light-dark(#1a1816,#efebe6);--mute:light-dark(#6b655e,#a59e96);--line:light-dark(#d3cec7,#3a3531);--acc:#c8371e;--fab:light-dark(#f6f3ee,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.lead{color:var(--mute);margin:0 0 20px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+input[type=number],input[type=text],select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--fab);color:var(--ink);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;min-height:32px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+button,.pick{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:48px;padding:12px 18px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.pick{background:var(--ink);color:var(--bg);margin:0}
+#go{background:var(--acc);color:#fff;margin-top:18px}
+.dark{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.pick:focus-within,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.thumb{margin-top:10px;border-radius:10px;max-height:160px;max-width:100%;object-fit:contain;background:var(--fab)}
+.seg{display:flex;gap:6px;margin:0 0 12px}
+.seg button{width:auto;flex:1;min-height:44px;padding:8px 12px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{background:var(--fab);border-radius:14px;position:relative;aspect-ratio:1/1;overflow:hidden}
+.stage canvas{width:100%;height:100%;display:block}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+.play button{width:auto;min-height:44px;padding:8px 16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--fab);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font-size:22px;line-height:1.15}
+.stats span{font-size:13px;color:var(--mute)}
+.warn{background:light-dark(#fbe3dd,#3d1d16);color:light-dark(#7a1d0c,#ffc2b4);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.warn:empty{display:none}
+.colors{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:8px}
+.colors li{display:grid;grid-template-columns:26px 34px minmax(0,1fr);align-items:center;gap:10px}
+.colors li.note{display:block;color:var(--mute);font-size:13px;padding-left:70px;margin-top:-4px}
+.sw{width:34px;height:34px;border-radius:50%;border:1px solid var(--line)}
+.sw.off{background:repeating-linear-gradient(45deg,var(--fab) 0 4px,var(--line) 4px 8px)}
+.num{font-weight:700;color:var(--mute);text-align:right}
+#msg{min-height:1.5em;color:var(--mute);font-size:15px;margin-top:10px}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+details.more summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.help{margin-top:24px;background:var(--panel);border-radius:14px;padding:14px 18px}
+details.help summary{font-weight:700;cursor:pointer;min-height:32px}
+details li{margin:6px 0}
+h2{font-size:20px;margin:0 0 4px}
+.dls{display:grid;gap:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Bild rein, Stickdatei raus</h1>
+<p class="lead">Logo, Grafik oder Spruch: Das Programm wählt Brother-Garne, stickt dünne Linien als Satin, Flächen als Füllung und erzeugt PES und DST für die PR1055X. Alles läuft hier auf dem Gerät.</p>
+
+<div class="grid">
+<section class="panel" aria-label="Einstellungen">
+  <div class="seg" role="group" aria-label="Quelle"><button id="mImg" aria-pressed="true">Bild</button><button id="mTxt" aria-pressed="false">Text</button></div>
+
+  <div id="imgBox">
+    <label class="pick" for="file">Bild auswählen<input type="file" id="file" accept="image/*"></label>
+    <img id="thumb" class="thumb" alt="Gewähltes Bild" hidden>
+  </div>
+
+  <div id="txtBox" hidden>
+    <label for="txt" style="margin-top:0">Text <span class="hint">(Zeilenumbruch = neue Zeile)</span></label>
+    <textarea id="txt">Happy
+Birthday</textarea>
+    <div class="row">
+      <div><label for="font">Schrift</label>
+        <select id="font">
+          <option value="Montserrat|800">Montserrat fett</option><option value="Anton|400">Anton</option><option value="Bebas Neue|400">Bebas Neue</option>
+          <option value="Fredoka|600">Fredoka rund</option><option value="Rubik Mono One|400">Rubik Mono</option><option value="Playfair Display|700">Playfair Serif</option>
+          <option value="Lobster|400">Lobster</option><option value="Pacifico|400">Pacifico</option><option value="Dancing Script|700">Dancing Script</option>
+          <option value="Caveat Brush|400">Caveat Brush</option><option value="Permanent Marker|400">Permanent Marker</option>
+        </select></div>
+      <div><label for="txtThread">Garn</label><select id="txtThread"></select></div>
+    </div>
+    <label for="align">Ausrichtung</label>
+    <select id="align"><option value="center">mittig</option><option value="left">links</option><option value="right">rechts</option></select>
+  </div>
+
+  <label for="name">Name der Datei</label>
+  <input type="text" id="name" value="Motiv" maxlength="16" autocomplete="off">
+
+  <div class="row">
+    <div><label for="size">Größe (mm)</label><input type="number" id="size" value="90" min="10" max="360" step="1" inputmode="numeric"></div>
+    <div><label for="sizeBy">gemessen als</label><select id="sizeBy"><option value="w">Breite</option><option value="h">Höhe</option></select></div>
+  </div>
+  <label for="hoop">Rahmen</label>
+  <select id="hoop"><option value="100x100">100 × 100 mm</option><option value="130x180">130 × 180 mm</option><option value="200x200">200 × 200 mm</option><option value="300x200">300 × 200 mm</option><option value="360x200">360 × 200 mm</option></select>
+
+  <div id="colorsRow">
+    <label for="colors">Farben: <span id="colorsOut">6</span> <span class="hint">(max. 10 Nadeln)</span></label>
+    <input type="range" id="colors" min="1" max="10" value="6">
+  </div>
+
+  <label class="chk"><input type="checkbox" id="satin" checked> Dünne Linien als Satin</label>
+  <label for="satMax" class="hint" style="margin-top:0">Striche bis <span id="satOut">3</span> mm Breite werden als glänzender Satin entlang der Linie gestickt.</label>
+  <input type="range" id="satMax" min="1.5" max="6" step="0.5" value="3">
+
+  <details class="more">
+    <summary>Rand, Patch, Drehen und mehr</summary>
+    <div class="row">
+      <div><label for="border">Satin-Rand</label><select id="border"><option value="0">kein Rand</option><option value="2">2 mm</option><option value="3">3 mm</option><option value="4">4 mm</option><option value="5">5 mm</option></select></div>
+      <div><label for="borderThread">Randgarn</label><select id="borderThread"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="gap">Abstand zum Motiv</label><select id="gap"><option value="0.5">0,5 mm</option><option value="1.5" selected>1,5 mm</option><option value="3">3 mm</option><option value="5">5 mm</option></select></div>
+      <div><label for="patch">Patch-Fläche</label><select id="patch"></select></div>
+    </div>
+    <div class="row">
+      <div><label for="rotate">Drehen</label><select id="rotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+      <div><label for="mirror">Spiegeln</label><select id="mirror"><option value="0">nein</option><option value="1">ja</option></select></div>
+    </div>
+    <label for="bg">Hintergrund</label>
+    <select id="bg"><option value="auto">automatisch entfernen</option><option value="none">mitsticken</option></select>
+    <label for="tol">Hintergrund-Toleranz: <span id="tolOut">60</span> <span class="hint">(höher = mehr weg)</span></label>
+    <input type="range" id="tol" min="15" max="140" value="60">
+    <div class="row">
+      <div><label for="detail">Details</label>
+        <select id="detail"><option value="0.4">fein</option><option value="0.8" selected>normal</option><option value="2">grob</option></select></div>
+      <div><label for="density">Dichte</label>
+        <select id="density"><option value="0.35">dicht</option><option value="0.4" selected>normal</option><option value="0.5">leicht</option></select></div>
+    </div>
+  </details>
+
+  <button id="go" disabled>Stickdatei erstellen</button>
+  <div id="msg" role="status"></div>
+</section>
+
+<section aria-label="Vorschau">
+  <div class="panel">
+    <div class="stage"><canvas id="cv" width="900" height="900"></canvas><div class="empty" id="empty">Wähle ein Bild oder tippe einen Text und tippe auf „Stickdatei erstellen“.</div></div>
+    <div class="play" id="playRow" hidden><button id="play" class="dark">▶ Abspielen</button><input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Stickfortschritt"></div>
+    <div class="seg" role="group" aria-label="Ansicht" style="margin-top:10px">
+      <button id="vSt" aria-pressed="true">Stiche</button><button id="vOr" aria-pressed="false">Vorlage</button><button id="vBoth" aria-pressed="false">Beides</button>
+    </div>
+    <div class="warn" id="warn"></div>
+    <div class="stats" id="stats" hidden></div>
+    <div id="colorBox" hidden>
+      <h2>Garnfarben und Reihenfolge</h2>
+      <p class="hint">Tippe auf eine Farbe, um ein anderes Garn zu wählen. „nicht sticken“ lässt die Farbe weg, gleiches Garn bei zwei Farben legt sie zusammen.</p>
+      <ul class="colors" id="colorList"></ul>
+    </div>
+    <div class="dls" id="dls"><button id="dl" class="dark" disabled>Herunterladen</button></div>
+    <div id="dlMsg" class="hint" style="margin-top:8px"></div>
+  </div>
+</section>
+</div>
+
+<details class="help">
+<summary>So kommt die Datei auf die Maschine (iPhone)</summary>
+<ol>
+<li>„Herunterladen“ tippen. In der App kommen .pes und .dst einzeln, in Claude als ZIP (in der Dateien-App einmal antippen zum Entpacken).</li>
+<li>Die .pes in Brother Artspira öffnen (Teilen → Artspira) oder per USB-Stick an die Maschine geben. PES behält die Farben, DST nicht.</li>
+<li>Vor dem Start an der Maschine Stichzahl und Farbanzahl mit den Werten hier vergleichen.</li>
+<li>Als App aufs iPhone: die Seite in Safari öffnen, „Teilen“ → „Zum Home-Bildschirm“.</li>
+</ol>
+<p class="hint">Am besten klappen Grafiken mit klaren Flächen und einfarbigem Hintergrund. Fotos mit unruhigem Hintergrund vorher freistellen.</p>
+</details>
+</main>
+
+<script src="engine.js"></script>
+<script>
+{
+const E = window.StickEngine;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let src = null, an = null, design = null, threadOverride = [], view = 'st', srcCanvas = null, downloads = null, mode = 'img', prog = 1, playing = 0;
+const inClaude = !!(window.claude && window.claude.use);
+
+const thread = i => E.PEC.find(p => p[0] === i) || [0, '#000000', '?'];
+function fillThreads(sel, val, extra) {
+  sel.innerHTML = '';
+  if (extra) { const o = document.createElement('option'); o.value = extra[0]; o.textContent = extra[1]; sel.append(o); }
+  for (const p of E.PEC) { const o = document.createElement('option'); o.value = p[0]; o.textContent = p[2] + ' (' + p[0] + ')'; sel.append(o); }
+  sel.value = val;
+}
+fillThreads($('txtThread'), 20); fillThreads($('borderThread'), 20); fillThreads($('patch'), 0, [0, 'keine']);
+
+const outs = [['colors', 'colorsOut'], ['tol', 'tolOut'], ['satMax', 'satOut']];
+const syncOuts = () => { for (const [i, o] of outs) $(o).textContent = String($(i).value).replace('.', ','); };
+for (const [i] of outs) $(i).addEventListener('input', syncOuts);
+syncOuts();
+
+function setMode(m) {
+  mode = m; $('mImg').setAttribute('aria-pressed', String(m === 'img')); $('mTxt').setAttribute('aria-pressed', String(m === 'txt'));
+  $('imgBox').hidden = m !== 'img'; $('txtBox').hidden = m !== 'txt'; $('colorsRow').hidden = m === 'txt';
+  $('go').disabled = m === 'img' && !src;
+}
+$('mImg').addEventListener('click', () => setMode('img'));
+$('mTxt').addEventListener('click', () => setMode('txt'));
+
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { src = { el: im, w: im.naturalWidth, h: im.naturalHeight }; $('thumb').src = url; $('thumb').hidden = false; $('go').disabled = false;
+    if ($('name').value === 'Motiv') $('name').value = E.asciiName(f.name.replace(/\.[^.]+$/, '')).slice(0, 16);
+    msg('Bild geladen. Jetzt „Stickdatei erstellen“ tippen.'); };
+  im.onerror = () => msg('Dieses Bild kann der Browser nicht lesen. Bitte als JPG oder PNG versuchen.');
+  im.src = url;
+});
+
+function msg(t) { $('msg').textContent = t; }
+
+async function textSource() {
+  const [fam, wt] = $('font').value.split('|');
+  const lines = $('txt').value.split('\n').map(s => s.trimEnd());
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (!lines.length) throw new Error('Bitte einen Text eingeben.');
+  const px = 200, f = wt + ' ' + px + 'px "' + fam + '"';
+  try { await document.fonts.load(f, lines.join('')); } catch (e) {}
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = f;
+  const wmax = Math.max(...lines.map(l => x.measureText(l || ' ').width)), lh = px * 1.2;
+  c.width = Math.ceil(wmax + px * 0.8); c.height = Math.ceil(lh * lines.length + px * 0.8);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000'; x.font = f; x.textBaseline = 'middle';
+  const al = $('align').value; x.textAlign = al;
+  const ax = al === 'center' ? c.width / 2 : al === 'left' ? px * 0.4 : c.width - px * 0.4;
+  lines.forEach((l, i) => x.fillText(l, ax, px * 0.4 + lh * (i + 0.5)));
+  return { el: c, w: c.width, h: c.height };
+}
+
+function opts() {
+  const t = mode === 'txt';
+  return { colors: t ? 1 : +$('colors').value, background: t ? 'auto' : $('bg').value, bgTol: t ? 100 : +$('tol').value, minArea: +$('detail').value };
+}
+
+$('go').addEventListener('click', async () => {
+  $('go').disabled = true; msg('Wird berechnet …');
+  try {
+    const s = mode === 'txt' ? await textSource() : src;
+    if (!s) throw new Error('Bitte zuerst ein Bild wählen.');
+    await new Promise(r => setTimeout(r, 30));
+    build(s);
+  } catch (err) { msg('Fehler: ' + err.message); }
+  $('go').disabled = false;
+});
+
+function build(s) {
+  const o = opts();
+  const k = Math.min(1, 400 / Math.max(s.w, s.h));
+  const sc = document.createElement('canvas'); sc.width = Math.max(1, Math.round(s.w * k)); sc.height = Math.max(1, Math.round(s.h * k));
+  const sx = sc.getContext('2d', { willReadFrequently: true }); sx.fillStyle = '#fff'; sx.fillRect(0, 0, sc.width, sc.height); sx.drawImage(s.el, 0, 0, sc.width, sc.height);
+  const fb = E.foregroundBox(sx.getImageData(0, 0, sc.width, sc.height), o), pad = 0.01;
+  const crop = [Math.max(0, fb[0] - pad) * s.w, Math.max(0, fb[1] - pad) * s.h, Math.min(1, fb[2] + pad) * s.w, Math.min(1, fb[3] + pad) * s.h];
+  const cw = crop[2] - crop[0], ch = crop[3] - crop[1];
+  const rot = +$('rotate').value, byH = ($('sizeBy').value === 'h') !== (rot % 180 === 90);
+  const target = Math.max(10, Math.min(360, +$('size').value || 90));
+  const widthFor = t => byH ? t * cw / ch : t;
+  analyzeAt(s, widthFor(target), o, crop);
+  // tatsaechliche Motivgroesse messen und einmal nachkorrigieren
+  let x0 = an.w, x1 = -1, y0 = an.h, y1 = -1;
+  for (let i = 0; i < an.label.length; i++) if (an.label[i] !== 255) { const x = i % an.w, y = (i / an.w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const real = byH ? (y1 - y0 + 1) * an.mmPerPx : (x1 - x0 + 1) * an.mmPerPx;
+  if (x1 >= 0 && Math.abs(real - target) / target > 0.015) analyzeAt(s, Math.min(420, widthFor(target) * target / real), o, crop);
+  threadOverride = [];
+  an.colors.forEach((c, i) => { if (mode === 'txt') threadOverride[i] = c.isBg ? 0 : +$('txtThread').value; });
+  stitch();
+}
+
+function analyzeAt(s, widthMM, o, crop) {
+  const cw = crop[2] - crop[0], ch = crop[3] - crop[1];
+  let mpp = 0.2, W = Math.round(widthMM / mpp), H = Math.round(W * ch / cw);
+  if (W * H > 1.5e6) { const f = Math.sqrt(1.5e6 / (W * H)); W = Math.round(W * f); H = Math.round(H * f); mpp = widthMM / W; }
+  srcCanvas = document.createElement('canvas'); srcCanvas.width = W; srcCanvas.height = H;
+  const c2 = srcCanvas.getContext('2d', { willReadFrequently: true });
+  c2.drawImage(s.el, crop[0], crop[1], cw, ch, 0, 0, W, H);
+  an = E.analyze(c2.getImageData(0, 0, W, H), Object.assign({}, o, { mmPerPx: mpp }));
+}
+
+function stitch() {
+  if (!an) return;
+  document.querySelectorAll('.dlx').forEach(b => b.remove()); $('dl').hidden = false; $('dlMsg').textContent = '';
+  try {
+    design = E.generate(an, { spacing: +$('density').value, threads: threadOverride, name: $('name').value || 'Motiv',
+      satin: $('satin').checked, satinMax: +$('satMax').value, border: +$('border').value, borderThread: +$('borderThread').value,
+      borderGap: +$('gap').value, patchThread: +$('patch').value, rotate: +$('rotate').value, mirror: $('mirror').value === '1' });
+  } catch (err) { msg('Fehler: ' + err.message); return; }
+  prog = 1; $('prog').value = 1000; stopPlay();
+  render(); showStats(); showColors();
+  $('dl').disabled = !design.count || (inClaude && !downloads); $('empty').hidden = true; $('playRow').hidden = false;
+  msg(design.count ? 'Fertig. Vorschau prüfen, dann herunterladen.' : 'Es bleiben keine Stiche übrig. Farben oder Hintergrund prüfen.');
+  if (inClaude && !downloads) $('dlMsg').textContent = 'Herunterladen geht hier nicht. Bitte in der Claude-App oder auf claude.ai öffnen.';
+}
+
+function showStats() {
+  const d = design, min = d.count / 700 + d.trims * 5 / 60 + d.colorChanges * 15 / 60;
+  const items = [[d.count ? d.widthMM.toFixed(0) + ' × ' + d.heightMM.toFixed(0) + ' mm' : '–', 'Größe'], [d.count.toLocaleString('de-DE'), 'Stiche'], [String(d.colors.length), 'Farben'], [String(d.trims), 'Fadenschnitte'], ['ca. ' + Math.max(1, Math.round(min)) + ' min', 'Stickzeit']];
+  const st = $('stats'); st.hidden = false; st.innerHTML = '';
+  for (const [b, s] of items) { const div = document.createElement('div'), B = document.createElement('b'), S = document.createElement('span'); B.textContent = b; S.textContent = s; div.append(B, S); st.append(div); }
+  const [hw, hh] = $('hoop').value.split('x').map(Number), w = d.widthMM, h = d.heightMM, warn = [];
+  if (d.count && !((w <= hw && h <= hh) || (w <= hh && h <= hw))) warn.push('Das Motiv (' + w.toFixed(0) + ' × ' + h.toFixed(0) + ' mm) passt nicht in den Rahmen ' + hw + ' × ' + hh + ' mm. Größe verkleinern oder größeren Rahmen wählen.');
+  else if (d.count && !(w <= hw && h <= hh)) warn.push('Passt nur gedreht in den Rahmen. Unter „Drehen“ 90° wählen.');
+  if (d.colors.length > 10) warn.push('Mehr als 10 Farbwechsel: die Maschine fragt zwischendurch nach neuem Garn.');
+  if (d.count > 60000) warn.push('Sehr viele Stiche. Kleiner machen oder Dichte „leicht“ wählen.');
+  $('warn').textContent = warn.join(' ');
+}
+
+function showColors() {
+  const ul = $('colorList'); ul.innerHTML = ''; $('colorBox').hidden = false;
+  const row = (numTxt, hex, content) => { const li = document.createElement('li'), num = document.createElement('span'), sw = document.createElement('span');
+    num.className = 'num'; num.textContent = numTxt; sw.className = 'sw' + (hex ? '' : ' off'); if (hex) sw.style.background = hex; li.append(num, sw, content); ul.append(li); };
+  an.colors.forEach((c, k) => {
+    const cur = threadOverride[k] != null ? threadOverride[k] : c.thread, pos = design.layerOrder.indexOf(k);
+    const sel = document.createElement('select'); sel.id = 'thread' + k; sel.setAttribute('aria-label', 'Garn für Farbe ' + (k + 1));
+    fillThreads(sel, cur, [0, '— nicht sticken —']);
+    sel.addEventListener('change', () => { threadOverride[k] = +sel.value; stitch(); });
+    row(pos >= 0 ? (pos + 1) + '.' : '–', cur ? thread(cur)[1] : '', sel);
+    if (c.isBg) { const li = document.createElement('li'); li.className = 'note'; li.textContent = 'Eingeschlossene Flächen in Hintergrundfarbe (z. B. Augen, Löcher). „nicht sticken“ lässt sie frei.'; ul.append(li); }
+  });
+  for (const [key, label] of [[-1, 'Patch-Fläche'], [-2, 'Satin-Rand']]) { const pos = design.layerOrder.indexOf(key); if (pos < 0) continue;
+    const t = document.createElement('span'); t.textContent = label + ': ' + thread(design.colors[pos])[2]; row((pos + 1) + '.', thread(design.colors[pos])[1], t); }
+}
+
+function render() {
+  const W = cv.width, H = cv.height; ctx.clearRect(0, 0, W, H);
+  if (!design) return;
+  const area = view === 'both' ? [W / 2, H] : [W, H];
+  const sc = Math.min((area[0] - 40) / Math.max(1, design.widthMM * 10), (area[1] - 40) / Math.max(1, design.heightMM * 10));
+  const drawOrig = ox => { const s2 = Math.min((area[0] - 40) / srcCanvas.width, (area[1] - 40) / srcCanvas.height), w = srcCanvas.width * s2, h = srcCanvas.height * s2; ctx.drawImage(srcCanvas, ox + (area[0] - w) / 2, (area[1] - h) / 2, w, h); };
+  const drawSt = ox => {
+    const cx = ox + area[0] / 2, cy = area[1] / 2, limit = Math.round(design.count * prog); let ci = 0, last = null, n = 0, lastPt = null;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(0.8, 3.5 * sc);
+    ctx.strokeStyle = thread(design.colors[0])[1]; ctx.beginPath();
+    for (const [x, y, c] of design.stitches) {
+      if (c === 's') { if (n++ >= limit) break; const px = cx + x * sc, py = cy + y * sc; if (last) ctx.lineTo(px, py); else ctx.moveTo(px, py); last = lastPt = [px, py]; }
+      else { last = null; if (c === 'c') { ctx.stroke(); ci++; ctx.strokeStyle = thread(design.colors[ci])[1]; ctx.beginPath(); } }
+    }
+    ctx.stroke();
+    if (prog < 1 && lastPt) { ctx.fillStyle = '#c8371e'; ctx.beginPath(); ctx.arc(lastPt[0], lastPt[1], 7, 0, 7); ctx.fill(); }
+  };
+  if (view === 'or') drawOrig(0); else if (view === 'st') drawSt(0); else { drawOrig(0); drawSt(W / 2); }
+}
+
+function stopPlay() { if (playing) cancelAnimationFrame(playing); playing = 0; $('play').textContent = '▶ Abspielen'; }
+$('play').addEventListener('click', () => {
+  if (playing) { stopPlay(); return; }
+  if (prog >= 1) prog = 0;
+  $('play').textContent = '❚❚ Pause'; if (view === 'or') $('vSt').click();
+  const t0 = performance.now(), p0 = prog;
+  const step = t => { prog = Math.min(1, p0 + (t - t0) / 12000); $('prog').value = Math.round(prog * 1000); render(); if (prog < 1) playing = requestAnimationFrame(step); else stopPlay(); };
+  playing = requestAnimationFrame(step);
+});
+$('prog').addEventListener('input', () => { stopPlay(); prog = $('prog').value / 1000; render(); });
+
+for (const [id, v] of [['vSt', 'st'], ['vOr', 'or'], ['vBoth', 'both']]) $(id).addEventListener('click', () => {
+  view = v; for (const b of ['vSt', 'vOr', 'vBoth']) $(b).setAttribute('aria-pressed', String(b === id)); render(); });
+
+for (const id of ['density', 'satin', 'satMax', 'border', 'borderThread', 'gap', 'patch', 'rotate', 'mirror']) $(id).addEventListener('change', () => { if (an) stitch(); });
+$('hoop').addEventListener('change', () => { if (design) showStats(); });
+
+const fileBase = () => E.asciiName($('name').value || 'Motiv').replace(/[^A-Za-z0-9_-]+/g, '_') || 'Motiv';
+function directDownload(name, bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('dl').addEventListener('click', async () => {
+  if (!design || !design.count) return;
+  const nm = fileBase(); design.name = nm;
+  const pes = E.writePES(design), dst = E.writeDST(design);
+  if (!inClaude) { // eigene Webseite: beide Dateien einzeln speichern
+    $('dl').hidden = true;
+    for (const [n, b] of [[nm + '.pes', pes], [nm + '.dst', dst]]) { const btn = document.createElement('button'); btn.className = 'dark dlx'; btn.textContent = n + ' speichern'; btn.addEventListener('click', () => directDownload(n, b)); $('dls').append(btn); }
+    $('dlMsg').textContent = 'PES behält die Farben, DST ist die Reserve.';
+    directDownload(nm + '.pes', pes);
+    return;
+  }
+  if (!downloads) return;
+  const data = E.zip([{ name: nm + '.pes', data: pes }, { name: nm + '.dst', data: dst }]);
+  $('dlMsg').textContent = 'Datei wird angeboten …';
+  try { await downloads.save({ filename: nm + '.zip', data: new Blob([data]) }); $('dlMsg').textContent = 'Gespeichert: ' + nm + '.zip (enthält ' + nm + '.pes und ' + nm + '.dst).'; }
+  catch (e) { const c = e && e.code; $('dlMsg').textContent = c === 'declined' ? 'Speichern abgebrochen.' : c === 'rate_limited' ? 'Bitte kurz warten und nochmal tippen.' : c === 'host_unavailable' ? 'Diese App kann keine Dateien speichern. Bitte im Browser öffnen.' : 'Speichern ging nicht (' + (c || 'Fehler') + ').'; }
+});
+
+if (inClaude) { $('dl').textContent = 'PES + DST herunterladen (ZIP)';
+  window.claude.use('downloads').then(d => { downloads = d; if (design) { $('dl').disabled = !d || !design.count; $('dlMsg').textContent = d ? '' : $('dlMsg').textContent; } }).catch(() => {}); }
+else { $('dl').textContent = 'Herunterladen (PES + DST)'; if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
