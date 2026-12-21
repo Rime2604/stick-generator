@@ -444,7 +444,8 @@
   }
 
   // Eine Form per Skelett-Satin sticken. local: Maske im Ausschnitt (mit 1px Rand), ox/oy: Ausschnitt-Ursprung
-  function satinShape(D, local, lw, lh, ox, oy, mpp, sp, test, G) {
+  function satinShape(D, local, lw, lh, ox, oy, mpp, sp, test, G, mode) {
+    mode = mode || 'satin';
     const dt = edt(local, lw, lh), sk = local.slice(); thin(sk, lw, lh);
     let edges = prune(skelGraph(sk, dt, lw, lh));
     const toMM = p => [(ox + p[0] + 0.5) * mpp, (oy + p[1] + 0.5) * mpp, 2 * p[2] * mpp];
@@ -460,9 +461,13 @@
     const vis = new Set([st]);
     const visit = u => { for (;;) { const e = E.find(e => !e.done && (e.u === u || e.v === u)); if (!e) return; e.done = true;
       const Q = e.u === u ? e.Q : e.Q.slice().reverse(), v = e.u === u ? e.v : e.u;
-      let acc = 0; for (let i = 1; i < Q.length; i++) { acc += dist(Q[i], Q[i - 1]); if (acc >= 1.0 || i === Q.length - 1) { D.stitch([Q[i][0], Q[i][1]]); acc = 0; } }
+      const closed = e.u === e.v, runStep = mode === 'satin' ? 1.0 : 2.0;
+      const pts = []; let acc = 0; for (let i = 1; i < Q.length; i++) { acc += dist(Q[i], Q[i - 1]); if (acc >= runStep || i === Q.length - 1) { pts.push([Q[i][0], Q[i][1]]); acc = 0; } }
+      if (mode === 'bean') { let prev = [Q[0][0], Q[0][1]]; for (const p of pts) { D.stitch(p); D.stitch(prev); D.stitch(p); prev = p; } }
+      else for (const p of pts) D.stitch(p);
       if (!vis.has(v)) { vis.add(v); visit(v); }
-      satinAlong(D, Q.slice().reverse(), e.u === e.v, sp, 0.8); D.stitch([Q[0][0], Q[0][1]]); } };
+      if (mode === 'satin') { satinAlong(D, Q.slice().reverse(), closed, sp, 0.8); D.stitch([Q[0][0], Q[0][1]]); }
+      else if (!closed) { for (let i = pts.length - 2; i >= 0; i--) D.stitch(pts[i]); D.stitch([Q[0][0], Q[0][1]]); } } };
     visit(st);
   }
 
@@ -483,7 +488,8 @@
     const threads = an.colors.map((c, k) => (opt.threads && opt.threads[k] != null) ? opt.threads[k] : c.thread);
     const border = opt.border || 0, gap = opt.borderGap != null ? opt.borderGap : 1.0, patch = opt.patchThread || 0;
     // Raster vergroessern, wenn Rand/Patch ueber das Motiv hinausgeht
-    const m = (border || patch) ? Math.ceil((gap + border + 1.5) / mpp) + 2 : 0;
+    const appl = opt.applique ? (opt.appliqueThread || opt.borderThread || 20) : 0;
+    const m = (border || patch || appl) ? Math.ceil((gap + border + 1.5) / mpp) + 2 : 0;
     const w = an.w + 2 * m, h = an.h + 2 * m, label = new Uint8Array(w * h).fill(255);
     // gleiche Garne zusammenlegen, weggelassene Farben raus
     const canon = threads.map((t, k) => threads.indexOf(t));
@@ -496,21 +502,35 @@
     const grow = Math.max(1, Math.round(0.4 / mpp));
     const layers = [];
     let outDT = null;
-    if (border || patch) { const fg = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) fg[i] = label[i] !== 255 ? 1 : 0;
+    if (border || patch || appl) { const fg = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) fg[i] = label[i] !== 255 ? 1 : 0;
       const filled = fillHoles(fg, w, h), outside = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) outside[i] = filled[i] ? 0 : 1;
       outDT = edt(outside, w, h); }
-    if (patch) { // Hintergrundflaeche innerhalb des Randes, 0,4 mm unter das Motiv
+    const band = (lo, hi) => { const mk = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (outDT[i] > lo && outDT[i] <= hi) mk[i] = 1; return mk; };
+    if (appl) { // Applikation: Platzierungslinie -> Stopp -> Heftstich (Zickzack), danach Motiv und Rand
+      const mid = (gap + border / 2) / mpp;
+      layers.push({ thread: appl, mask: band(mid - 0.6, mid + 0.6), key: -3, mode: 'run' });
+      layers.push({ thread: appl, mask: band(mid - 0.75 / mpp, mid + 0.75 / mpp), key: -4, mode: 'satin', sp: 1.2 });
+    }
+    if (patch && !appl) { // Hintergrundflaeche innerhalb des Randes, 0,4 mm unter das Motiv
       const lim = (gap + border / 2) / mpp; const mk = new Uint8Array(w * h);
       for (let i = 0; i < w * h; i++) if (outDT[i] <= lim && label[i] === 255) mk[i] = 1;
       layers.push({ thread: patch, mask: dilateInto(mk, w, h, grow, i => label[i] !== 255), key: -1 });
     }
     order.forEach((k, layerNo) => {
       const mk = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (label[i] === k) mk[i] = 1;
-      layers.push({ thread: threads[k], mask: dilateInto(mk, w, h, grow, i => label[i] !== 255 && rank[label[i]] > layerNo), key: k });
+      const cfg = (opt.colorCfg && opt.colorCfg[k]) || {};
+      const outline = cfg.type === 'run' || cfg.type === 'bean';
+      let mask;
+      if (outline) { const dt = edt(mk, w, h); mask = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) if (mk[i] && dt[i] <= 1.6) mask[i] = 1; }
+      else mask = dilateInto(mk, w, h, grow, i => label[i] !== 255 && rank[label[i]] > layerNo);
+      layers.push({ thread: threads[k], mask, key: k, mode: outline ? cfg.type : cfg.type === 'satin' ? 'satin' : cfg.type === 'fill' ? 'fill' : null,
+        angle: cfg.angle != null && cfg.angle !== '' ? +cfg.angle : null, spacing: cfg.spacing ? +cfg.spacing : null });
     });
-    if (border) { const lo = gap / mpp, hi = (gap + border) / mpp, mk = new Uint8Array(w * h);
-      for (let i = 0; i < w * h; i++) if (outDT[i] > lo && outDT[i] <= hi) mk[i] = 1;
-      layers.push({ thread: opt.borderThread || 20, mask: mk, key: -2, satin: true }); }
+    const btype = opt.borderType || 'satin';
+    if (border) {
+      const bw = btype === 'satin' ? border : 0.4;
+      layers.push({ thread: opt.borderThread || 20, mask: band(gap / mpp, (gap + bw) / mpp + (btype === 'satin' ? 0 : 1)), key: -2, mode: btype });
+    }
 
     const D = new Design();
     const GP = new Int32Array(w * h), GS = new Int32Array(w * h), ctr = { n: 0 };
@@ -533,17 +553,19 @@
         // lokaler Ausschnitt fuer Breitenmessung / Skelett
         const ox = c.bx[0] - 1, oy = c.bx[1] - 1, lw = c.bx[2] - c.bx[0] + 3, lh = c.bx[3] - c.bx[1] + 3, local = new Uint8Array(lw * lh);
         for (const i of c.px) local[(((i / w) | 0) - oy) * lw + (i % w) - ox] = 1;
-        let useSatin = L.satin;
-        if (!useSatin && opt.satin !== false) { const dt = edt(local, lw, lh); let mx = 0; for (let i = 0; i < dt.length; i++) if (dt[i] > mx) mx = dt[i]; useSatin = 2 * mx * mpp <= satinMax; }
-        if (useSatin) { satinShape(D, local, lw, lh, ox, oy, mpp, Math.max(0.3, spacing * 0.95), test, G); continue; }
+        const sp = L.spacing || spacing;
+        if (L.mode === 'run' || L.mode === 'bean') { satinShape(D, local, lw, lh, ox, oy, mpp, sp, test, G, L.mode); continue; }
+        let useSatin = L.mode === 'satin';
+        if (!L.mode && opt.satin !== false) { const dt = edt(local, lw, lh); let mx = 0; for (let i = 0; i < dt.length; i++) if (dt[i] > mx) mx = dt[i]; useSatin = 2 * mx * mpp <= satinMax; }
+        if (useSatin) { satinShape(D, local, lw, lh, ox, oy, mpp, L.sp || Math.max(0.3, sp * 0.95), test, G, 'satin'); continue; }
         const { major, ratio } = pca(c.px, w, mpp);
-        const ang = ratio > 4 ? major + Math.PI / 2 : defAng;
+        const ang = L.angle != null ? L.angle * Math.PI / 180 : ratio > 4 ? major + Math.PI / 2 : defAng;
         if (opt.underlay !== false && c.px.length * mpp * mpp > 12) {
           const e = 0.5;
           const inner = (x, y) => test(x, y) && test(x - e, y) && test(x + e, y) && test(x, y - e) && test(x, y + e);
           emitFill(D, inner, c.box, ang + Math.PI / 2, 2.0, 'under', G);
         }
-        emitFill(D, test, c.box, ang, spacing, 'top', G);
+        emitFill(D, test, c.box, ang, sp, 'top', G);
       }
     });
     D.trim();
@@ -570,6 +592,33 @@
     const st = pts.map(c => [Math.round((c[0] - cx) * 10), Math.round((c[1] - cy) * 10), c[2]]);
     return { stitches: st, colors: D.colors, layerOrder: layerKeys, name: opt.name || 'Motiv', widthMM: x1 - x0, heightMM: y1 - y0,
       count: st.filter(s => s[2] === 's').length, trims: D.trims, colorChanges: D.colors.length - 1 };
+  }
+
+  // Mehrere Designs (je in 0,1 mm, zentriert) auf eine Flaeche setzen.
+  // parts: [{design, x, y (mm, Rahmenmitte = 0), rot (Grad), mirror}]
+  function compose(parts, name) {
+    const st = [], colors = [], owner = []; let trims = 0;
+    parts.forEach((p, pi) => {
+      const d = p.design; if (!d || !d.count) return;
+      const a = (p.rot || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      let ci = 0, first = true;
+      for (const [x0, y0, c] of d.stitches) {
+        if (first) { // Farbe am Anfang des Teils
+          if (!colors.length) { colors.push(d.colors[0]); owner.push(pi); }
+          else if (colors[colors.length - 1] !== d.colors[0] || owner[owner.length - 1] === pi) { st.push([st.length ? st[st.length - 1][0] : 0, st.length ? st[st.length - 1][1] : 0, 'c']); colors.push(d.colors[0]); owner.push(pi); }
+          first = false;
+        }
+        if (c === 'c') { ci++; const lx = st.length ? st[st.length - 1] : [0, 0]; st.push([lx[0], lx[1], 'c']); colors.push(d.colors[ci]); owner.push(pi); continue; }
+        let x = p.mirror ? -x0 : x0, y = y0;
+        st.push([Math.round(x * ca - y * sa + p.x * 10), Math.round(x * sa + y * ca + p.y * 10), c]);
+      }
+      trims += d.trims;
+    });
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of st) if (c[2] === 's') { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); }
+    const count = st.filter(s => s[2] === 's').length;
+    return { stitches: st, colors, owner, name: name || 'Motiv', widthMM: count ? (x1 - x0) / 10 : 0, heightMM: count ? (y1 - y0) / 10 : 0,
+      box: [x0 / 10, y0 / 10, x1 / 10, y1 / 10], count, trims, colorChanges: Math.max(0, colors.length - 1) };
   }
 
   // ---------- Dateien ----------
@@ -734,6 +783,6 @@
     return B.out();
   }
 
-  const api = { PEC, PEC_RGB, nearestThread, foregroundBox, analyze, generate, writeDST, writePES, zip, asciiName };
+  const api = { PEC, PEC_RGB, nearestThread, foregroundBox, analyze, generate, compose, writeDST, writePES, zip, asciiName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StickEngine = api;
 })(typeof self !== 'undefined' ? self : this);
