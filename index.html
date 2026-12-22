@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stickdatei-Generator</title>
-<meta name="claude:search" content="Ein Stick-Editor, der aus Bildern und getippten Sprüchen automatisch eine Stickdatei macht. Man setzt mehrere Bilder und Texte (auch im Bogen) in einen Stickrahmen, verschiebt und dreht sie, wählt pro Farbe Garn, Stichart, Winkel und Dichte, fügt Satin-Rand, Patch oder Applikation hinzu, spielt die Stickfolge ab und lädt PES und DST für eine Brother-Stickmaschine herunter. Ähnlich wie ein automatisches Digitalisierungsprogramm, läuft komplett im Browser und am Handy.">
+<title>Stick-Studio</title>
+<meta name="claude:search" content="Ein Stick-Studio, das aus Bildern, Fotos und getipptem Text Stickdateien macht. Jede Form ist einzeln antippbar, die Stickreihenfolge lässt sich ziehen oder antippen, pro Form gibt es Stichart, Winkel, Dichte und Garn, dazu Messer, Zeichnen, Rand, Patch und Applikation. Öffnet und speichert PES und DST für Brother-Stickmaschinen, läuft im Browser und am Handy.">
 <meta name="theme-color" content="#c8371e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,186 +13,101 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Anton&family=Bebas+Neue&family=Caveat+Brush&family=Dancing+Script:wght@700&family=Fredoka:wght@600&family=Lobster&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Anton&family=Bebas+Neue&family=Bungee&family=Caveat+Brush&family=Cinzel:wght@700&family=Dancing+Script:wght@700&family=EB+Garamond:wght@600&family=Fredoka:wght@600&family=Graduate&family=Great+Vibes&family=Lobster&family=Metal+Mania&family=Montserrat:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Press+Start+2P&family=Rubik+Mono+One&family=Rye&family=Shrikhand&family=Special+Elite&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#23201d);--ink:light-dark(#1a1816,#efebe6);--mute:light-dark(#6b655e,#a59e96);--line:light-dark(#d3cec7,#3a3531);--acc:#c8371e;--fab:light-dark(#f6f3ee,#2b2723);--hoop:light-dark(#ffffff,#1d1a18)}
+:root{color-scheme:light dark;--bg:light-dark(#dedad4,#141210);--panel:light-dark(#fff,#23201d);--ink:light-dark(#1a1816,#efebe6);--mute:light-dark(#6b655e,#a59e96);--line:light-dark(#d3cec7,#3f3a35);--acc:#c8371e;--fab:light-dark(#f4f1ec,#2f2b27);--sel:light-dark(#fbe6e0,#4a241b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 4px;font-weight:700}
-.lead{color:var(--mute);margin:0 0 14px;max-width:70ch}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:18px;align-items:start}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border-radius:14px;padding:16px}
-.panel+.panel{margin-top:14px}
-label{display:block;font-weight:600;font-size:15px;margin:12px 0 6px}
-.hint{font-weight:400;color:var(--mute);font-size:13px}
-input[type=number],input[type=text],select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--fab);color:var(--ink);min-height:44px}
-textarea{min-height:80px;resize:vertical}
-input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-label.chk{display:flex;align-items:center;gap:10px;min-height:36px}
-.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none}
-button,.pick{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:46px;padding:10px 16px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--fab);color:var(--ink)}
-.dark,.pick{background:var(--ink);color:var(--bg)}
-.acc{background:var(--acc);color:#fff}
-button.small{width:auto;min-height:40px;padding:6px 12px;font-weight:600;border:1px solid var(--line);background:transparent}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible,.pick:focus-within,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#file{position:absolute;opacity:0;width:1px;height:1px}
-.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
-.add .pick{margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-.chip{width:auto;min-height:38px;padding:6px 12px;font-weight:600;border:1px solid var(--line);background:transparent}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg{display:flex;gap:6px}
-.seg button{flex:1;min-height:42px;padding:6px 10px;background:transparent;border:1px solid var(--line);font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.stage{background:var(--fab);border-radius:12px;overflow:hidden;touch-action:none}
-.stage canvas{width:100%;height:auto;display:block;aspect-ratio:1/1;cursor:grab}
-.play{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin:10px 0}
-.play button{width:auto}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:12px 0}
-.stats div{background:var(--fab);border-radius:10px;padding:9px 11px}
-.stats b{display:block;font-size:20px;line-height:1.15}
-.stats span{font-size:13px;color:var(--mute)}
-.warn{background:light-dark(#fbe3dd,#3d1d16);color:light-dark(#7a1d0c,#ffc2b4);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
-.warn:empty{display:none}
-.colors{list-style:none;padding:0;margin:8px 0 4px;display:grid;gap:12px}
-.ctop{display:grid;grid-template-columns:24px 32px minmax(0,1fr);align-items:center;gap:8px}
-.crow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 0}
-.crow select{font-size:16px;padding:6px 6px;min-height:40px}
-.colors>li{background:var(--fab);border-radius:12px;padding:8px}
-.sw{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);display:inline-block;flex:none}
-.sw.sm{width:20px;height:20px}
-.sw.off{background:repeating-linear-gradient(45deg,var(--fab) 0 4px,var(--line) 4px 8px)}
-.num{font-weight:700;color:var(--mute);text-align:right}
-#msg{min-height:1.4em;color:var(--mute);font-size:15px;margin-top:8px}
-details{border-top:1px solid var(--line);margin-top:10px}
-details>summary{font-weight:700;cursor:pointer;min-height:46px;display:flex;align-items:center;justify-content:space-between}
-details>summary::after{content:"+";font-size:22px;color:var(--mute)}
-details[open]>summary::after{content:"–"}
-h2{font-size:19px;margin:0 0 6px}
-.seq{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;font-size:15px}
-.seq li{display:flex;align-items:center;gap:8px}
-.projs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
-.projs li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
-.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-top:10px}
-.btns button{min-height:42px;font-weight:600;border:1px solid var(--line);background:transparent}
-.help li{margin:6px 0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "Schibsted Grotesk",system-ui,sans-serif}
+#app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "sheet" "tabs"}
+header{grid-area:top;display:flex;gap:6px;align-items:center;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+#stat{flex:1;font-size:13px;line-height:1.25;color:var(--mute);text-align:center}
+#stat b{color:var(--ink)}
+#stage{grid-area:stage;position:relative;touch-action:none;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sheet{grid-area:sheet;background:var(--panel);height:min(42dvh,390px);overflow:auto;overscroll-behavior:contain;padding:12px 12px 18px;border-top:1px solid var(--line)}
+#app.shut #sheet{display:none}
+#app.tool #sheet,#app.tool #tabs{display:none}
+#tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{border:0;border-radius:0;background:none;font-size:11.5px;font-weight:600;min-height:50px;padding:4px 0;color:var(--mute);border-top:3px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
+button,.pick,select,input[type=text],input[type=number],textarea{font:inherit}
+button,.pick{font-weight:600;border:1px solid var(--line);border-radius:10px;background:var(--fab);color:var(--ink);min-height:44px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ic{width:44px;padding:0;font-size:20px;flex:none}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.pick:focus-within{outline:3px solid var(--acc);outline-offset:1px}
+.float{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
+#fl{right:4px;top:6px;flex-direction:column}
+#selbar{left:4px;bottom:6px;flex-direction:column}
+#fl button,#selbar button{width:50px;min-height:44px;font-size:11px;padding:2px 0}
+#fl button:not([aria-pressed=true]),#selbar button{background:var(--panel)}
+#toolbar{left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-radius:14px;padding:10px;gap:8px;align-items:center}
+#toolbar p{margin:0;flex:1 1 100%}
+#msg{position:absolute;left:8px;top:8px;max-width:calc(100% - 70px);z-index:2;background:var(--ink);color:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px;pointer-events:none}
+input[type=text],input[type=number],select,textarea{width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--fab);color:var(--ink);min-height:44px}
+textarea{min-height:64px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:34px;margin:0}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.r{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.r>button,.r>.pick{flex:1 1 auto}
+.scr{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:2px 12px;scrollbar-width:none}
+.scr>*{flex:none}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:10px}
+.f{display:block;font-size:13px;font-weight:600}
+.f output{float:right;color:var(--mute);font-weight:400}
+.f select,.f input[type=text],.f input[type=number],.f textarea{margin-top:3px}
+.chk{display:flex;align-items:center;gap:9px;min-height:42px;font-weight:600;font-size:14px}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin:0}
+.hint{color:var(--mute);font-size:13.5px;margin:0 0 10px}
+h2{font-size:15px;margin:14px 0 6px}h2:first-child{margin-top:0}
+.sw{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none;display:inline-block}
+.list{list-style:none;margin:0 -12px;padding:0;user-select:none;-webkit-user-select:none}
+.list li{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);position:relative}
+.list li.blk{background:var(--fab);font-weight:600}
+.list li.on{background:var(--sel)}
+.list li.off{opacity:.45}
+.list li.mv{opacity:.35}
+.list li.to::before,.list li.ta::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--acc);z-index:2}
+.list li.to::before{top:-2px}.list li.ta::after{bottom:-2px}
+.list .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:stretch;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;padding:0;justify-content:flex-start;font-weight:inherit;text-align:left}
+.list small{color:var(--mute);font-weight:400}
+.list svg{width:32px;height:32px;flex:none}
+.list .n{width:26px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;flex:none}
+.h{touch-action:none;cursor:grab;background:none;border:0;width:46px;font-size:22px;color:var(--mute);padding:0;flex:none}
+.e{background:none;border:0;width:38px;padding:0;flex:none}
+#pal{position:fixed;inset:0;background:#0008;z-index:9;display:grid;place-items:end center}
+#pal>div{background:var(--panel);width:min(520px,100%);max-height:75dvh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+#palg{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+#palg button{flex-direction:column;font-size:11px;line-height:1.15;padding:7px 3px;font-weight:400}
+.warn{background:light-dark(#fbe3dd,#3d1d16);color:light-dark(#7a1d0c,#ffc2b4);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
+#empty{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:20px;justify-items:center;pointer-events:none}
+#empty>*{pointer-events:auto}
+#empty p{margin:0;max-width:32ch;color:#4d4842;pointer-events:none}
+@media(min-width:900px){#app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 420px;grid-template-areas:"top top" "stage tabs" "stage sheet"}#sheet{height:auto;border-left:1px solid var(--line)}#app.shut #sheet,#app.tool #sheet{display:block}#app.tool #tabs{display:grid}#tabs{border-left:1px solid var(--line);padding:0}}
 </style>
-</head><body>
-<main>
-<h1>Stick-Editor</h1>
-<p class="lead">Bilder und Texte in den Rahmen setzen, pro Farbe Garn, Stichart, Winkel und Dichte wählen, Rand, Patch oder Applikation dazu. Ergebnis: PES und DST für die Brother PR1055X. Alles läuft auf dem Gerät.</p>
-
-<div class="grid">
-<section aria-label="Rahmen">
-  <div class="panel">
-    <div class="add">
-      <label class="pick" for="file">+ Bild<input type="file" id="file" accept="image/*"></label>
-      <button id="addTxt" class="dark">+ Text</button>
-    </div>
-    <div class="chips" id="els" aria-label="Elemente"></div>
-    <div id="msg" role="status"></div>
-    <div class="stage" style="margin-top:8px"><canvas id="cv" width="900" height="900" aria-label="Stickrahmen, Elemente zum Verschieben ziehen"></canvas></div>
-    <div class="play" id="playRow" hidden><button id="play" class="dark">▶ Abspielen</button><input type="range" id="prog" min="0" max="1000" value="1000" aria-label="Stickfortschritt"></div>
-    <div class="seg" role="group" aria-label="Ansicht" style="margin-top:10px"><button id="vSt" aria-pressed="true">Stiche</button><button id="vOr" aria-pressed="false">Vorlage</button><button id="vBoth" aria-pressed="false">Beides</button></div>
-    <div class="warn" id="warn"></div>
-    <div class="stats" id="stats" hidden></div>
-  </div>
-  <div class="panel">
-    <div class="row">
-      <div><label for="name" style="margin-top:0">Dateiname</label><input type="text" id="name" value="Motiv" maxlength="16" autocomplete="off"></div>
-      <div><label for="hoop" style="margin-top:0">Rahmen</label><select id="hoop"></select></div>
-    </div>
-    <div style="display:grid;gap:8px;margin-top:12px"><button id="dl" class="acc" disabled>Herunterladen (PES)</button><button id="dlDst" class="dark" hidden>Auch DST speichern</button></div>
-    <div id="dlMsg" class="hint" style="margin-top:6px"></div>
-    <details><summary>Garnfolge für die Maschine</summary><ul class="seq" id="seq"></ul></details>
-    <details><summary>Projekte</summary>
-      <div class="btns"><button id="pSave">Speichern</button><button id="pNew">Neues Projekt</button></div>
-      <div id="pMsg" class="hint"></div>
-      <ul class="projs" id="projs"></ul>
-      <p class="hint">Projekte bleiben nur auf diesem Gerät in diesem Browser.</p>
-    </details>
-    <details class="help"><summary>Anleitung</summary>
-      <ol>
-        <li>„+ Bild“ oder „+ Text“ tippen. Elemente im Rahmen mit dem Finger verschieben.</li>
-        <li>Rechts Größe, Drehung und Farben einstellen. Pro Farbe: Garn, Stichart (Füllung, Satin, Kontur), Winkel, Dichte.</li>
-        <li>„Abspielen“ zeigt die Stickreihenfolge. Rote Linie = Rahmengrenze.</li>
-        <li>Herunterladen, die .pes in Brother Artspira öffnen (Teilen → Artspira) oder per USB-Stick an die Maschine.</li>
-        <li>Applikation: Die Maschine stickt die Platzierungslinie, dann denselben Faden nochmal. Dort an der Maschine anhalten, Stoff auflegen, weiter.</li>
-        <li>Als App: in Safari „Teilen“ → „Zum Home-Bildschirm“.</li>
-      </ol>
-    </details>
-  </div>
-</section>
-
-<section aria-label="Einstellungen">
-  <div class="panel" id="elPanel" hidden>
-    <h2><span id="elKind">Element</span> bearbeiten</h2>
-    <div id="txtOpts">
-      <label for="tText" style="margin-top:4px">Text</label><textarea id="tText"></textarea>
-      <div class="row"><div><label for="tFont">Schrift</label><select id="tFont"></select></div><div><label for="tThread">Garn</label><select id="tThread"></select></div></div>
-      <div class="row"><div><label for="tAlign">Ausrichtung</label><select id="tAlign"><option value="center">mittig</option><option value="left">links</option><option value="right">rechts</option></select></div>
-        <div><label for="tSpace">Abstand <span id="tSpaceOut" class="hint">0</span></label><input type="range" id="tSpace" min="-10" max="60" step="2" value="0"></div></div>
-      <label for="tArc">Bogen <span id="tArcOut" class="hint">0°</span> <span class="hint">(plus = nach oben, minus = nach unten)</span></label>
-      <input type="range" id="tArc" min="-300" max="300" step="5" value="0">
-    </div>
-    <div class="row">
-      <div><label for="eSize">Größe (mm)</label><input type="number" id="eSize" min="5" max="360" inputmode="decimal"></div>
-      <div><label for="eSizeBy">gemessen als</label><select id="eSizeBy"><option value="w">Breite</option><option value="h">Höhe</option></select></div>
-    </div>
-    <label for="eRot">Drehen <span id="eRotOut" class="hint">0°</span></label>
-    <input type="range" id="eRot" min="-180" max="180" step="1" value="0">
-    <div class="row3">
-      <div><label for="eX">X (mm)</label><input type="number" id="eX" step="0.5" inputmode="decimal"></div>
-      <div><label for="eY">Y (mm)</label><input type="number" id="eY" step="0.5" inputmode="decimal"></div>
-      <div><label for="eMir">Spiegeln</label><select id="eMir"><option value="0">nein</option><option value="1">ja</option></select></div>
-    </div>
-    <div class="btns"><button id="eCenter">Mitte</button><button id="eDup">Kopie</button><button id="eUp">Nach vorn</button><button id="eDown">Nach hinten</button><button id="eDel">Löschen</button></div>
-
-    <details open><summary>Farben und Sticharten</summary>
-      <div id="imgOpts">
-        <label for="eColors" style="margin-top:0">Farben im Bild: <span id="eColorsOut">6</span></label>
-        <input type="range" id="eColors" min="1" max="10" value="6">
-      </div>
-      <ul class="colors" id="colorList"></ul>
-      <p class="hint">Gleiches Garn bei zwei Farben legt sie zusammen. „Kontur“ stickt nur den Umriss der Farbe.</p>
-    </details>
-
-    <details><summary>Stiche</summary>
-      <div class="row"><div><label for="sDensity" style="margin-top:0">Dichte</label><select id="sDensity"><option value="0.3">sehr dicht</option><option value="0.35">dicht</option><option value="0.4">normal</option><option value="0.5">leicht</option><option value="0.6">sehr leicht</option></select></div>
-        <div><label class="chk" style="margin-top:28px"><input type="checkbox" id="sSatin"> Linien als Satin</label></div></div>
-      <label for="sSatMax">Automatisch Satin bis <span id="sSatOut">3</span> mm Strichbreite</label>
-      <input type="range" id="sSatMax" min="1.5" max="7" step="0.5" value="3">
-    </details>
-
-    <details><summary>Rand, Patch, Applikation</summary>
-      <div class="row"><div><label for="fBorder" style="margin-top:0">Rand</label><select id="fBorder"><option value="0">kein Rand</option><option value="1">1 mm</option><option value="2">2 mm</option><option value="3">3 mm</option><option value="4">4 mm</option><option value="5">5 mm</option><option value="6">6 mm</option></select></div>
-        <div><label for="fType" style="margin-top:0">Randart</label><select id="fType"><option value="satin">Satin</option><option value="run">Laufstich</option><option value="bean">Dreifachstich</option></select></div></div>
-      <div class="row"><div><label for="fThread">Randgarn</label><select id="fThread"></select></div>
-        <div><label for="fGap">Abstand zum Motiv</label><select id="fGap"><option value="0.5">0,5 mm</option><option value="1.5">1,5 mm</option><option value="3">3 mm</option><option value="5">5 mm</option><option value="8">8 mm</option></select></div></div>
-      <label for="fPatch">Patch-Fläche (Hintergrund innerhalb des Randes)</label><select id="fPatch"></select>
-      <label class="chk"><input type="checkbox" id="fApp"> Applikation (Platzierung → Stopp → Heften)</label>
-      <label for="fAppThread">Garn für Platzierung und Heften</label><select id="fAppThread"></select>
-    </details>
-
-    <details id="imgMore"><summary>Bild-Erkennung</summary>
-      <label for="eBg" style="margin-top:0">Hintergrund</label><select id="eBg"><option value="auto">automatisch entfernen</option><option value="none">mitsticken</option></select>
-      <label for="eTol">Hintergrund-Toleranz: <span id="eTolOut">60</span></label><input type="range" id="eTol" min="15" max="140" value="60">
-      <label for="eDetail">Kleinste Details</label><select id="eDetail"><option value="0.4">fein</option><option value="0.8">normal</option><option value="2">grob</option></select>
-    </details>
-  </div>
-  <div class="panel" id="noSel"><p class="hint" style="margin:0">Tippe auf „+ Bild“ oder „+ Text“, oder tippe im Rahmen auf ein Element, um es zu bearbeiten.</p></div>
-</section>
+</head>
+<body>
+<div id="app">
+<header>
+  <button class="ic" id="undo" aria-label="Rückgängig" disabled>↶</button><button class="ic" id="redo" aria-label="Wiederholen" disabled>↷</button>
+  <div id="stat" role="status"></div>
+  <button class="acc" id="exp" disabled>Speichern</button>
+</header>
+<div id="stage">
+  <canvas id="cv" aria-label="Stickrahmen. Tippen wählt eine Form, Ziehen verschiebt."></canvas>
+  <div id="empty"><p>Bild oder Text dazu, danach jede Form antippen und einzeln einstellen.</p><label class="pick acc">Bild wählen<input type="file" accept="image/*" data-file="img"></label><button id="e2">Text schreiben</button><label class="pick">PES oder DST öffnen<input type="file" data-file="emb"></label></div>
+  <div class="float" id="fl"><button id="fit">Ganz</button><button id="look" aria-pressed="false">Formen</button><button id="multi" aria-pressed="false">Mehrere</button></div>
+  <div class="float" id="selbar" hidden></div>
+  <div class="float" id="toolbar" hidden></div>
+  <div id="msg" role="status" hidden></div>
 </div>
-</main>
-<div id="hoopProbe" style="background:var(--hoop);width:0;height:0;position:absolute"></div>
-<script src="engine.js"></script>
-<script src="editor.js"></script>
-</body>
-</html>
+<nav id="tabs" role="tablist"></nav>
+<section id="sheet"></section>
+</div>
+<div id="pal" hidden role="dialog" aria-label="Garn wählen"><div><h2>Garn wählen</h2><div id="palg"></div></div></div>
+<script src="engine.js"></script><script src="core.js"></script><script src="app.js"></script>
+</body></html>

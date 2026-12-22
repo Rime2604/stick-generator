@@ -1,24 +1,20 @@
-# Stickdatei-Generator
+# Stick-Studio
 
-Macht aus einem Bild oder einem getippten Text automatisch eine Stickdatei (PES mit Farben + DST) für Brother-Stickmaschinen (getestet für die PR1055X, 10 Nadeln). Läuft komplett im Browser, auch am iPhone. Bilder verlassen das Gerät nicht.
+Macht aus Bildern, Fotos und getipptem Text Stickdateien (PES mit Farben + DST) für Brother-Stickmaschinen (Zielmaschine: PR1055X, 10 Nadeln). Läuft komplett im Browser, auch am iPhone. Bilder verlassen das Gerät nicht.
 
 **App:** https://rime2604.github.io/stick-generator/ (in Safari „Teilen“ → „Zum Home-Bildschirm“)
 
 ## Was es kann
-- Editor: mehrere Bilder und Texte im Rahmen, verschieben (Finger), Größe, Drehen, Spiegeln, Ebenen, Kopie
-- Pro Farbe: Garn, Stichart (Auto, Füllung, Satin, Kontur, Kontur 3×), Winkel, Dichte
-- Text im Bogen, Buchstabenabstand; Rand als Satin/Laufstich/Dreifachstich; Applikation
-- Projekte speichern (im Browser), Garnfolge für die Maschine
-- Bild oder Text (11 Schriften) als Quelle
-- Hintergrund automatisch entfernen, Farben auf Brother-Garne (PEC-Palette) reduzieren
-- Flächen: Unterlage + Reihenfüllung (Satin-Optik bis 7 mm, darüber Tatami 3 mm)
-- Dünne Linien und Schrift: Satin entlang der Mittellinie
-- Satin-Rand und Patch-Fläche, Drehen, Spiegeln, Größe nach Breite oder Höhe
-- Garne pro Farbe tauschen, Farben weglassen oder zusammenlegen
-- Stichvorschau mit Abspielfunktion, Stichzahl, Schnitte, Stickzeit, Rahmenprüfung
+- Zerlegt jedes Bild in einzelne Formen, die man antippen, verschieben, drehen, skalieren und löschen kann
+- Stickreihenfolge: in der Liste ziehen (Form oder ganze Farbe), im Bild der Reihe nach antippen oder automatisch sortieren
+- Pro Form: Garn, Stichart (Auto, Satin, Füllung, Konturfüllung, Kreuzstich, Laufstich, Dreifachstich, Satin-Umriss), Winkel, Fadenabstand, Unterlage, Muster, Zugausgleich, Startpunkt, Stopp
+- Werkzeuge: Messer, Verbinden, Linie/Fläche zeichnen, Grundformen, Rand, Patch, Applikation
+- Text mit einem Objekt je Buchstabe, eigene Schriftdateien, Bogen; Foto als Zickzackreihen
+- PES/DST öffnen und umsortieren; Rückgängig/Wiederholen; Projekte im Browser oder als Datei
 
 ## Aufbau
-- `engine.js`: Bildanalyse, Stich-Erzeugung, PES-/DST-/ZIP-Writer (läuft auch in Node)
-- `index.html` + `editor.js`: Oberfläche (Editor)
+- `engine.js`: Garnpalette, Bildhelfer, PES-/DST-/ZIP-Schreiber
+- `core.js`: Bild → Vektorformen, Sticherzeugung je Form, Zusammensetzen, PES/DST lesen (läuft auch in Node)
+- `index.html` + `app.js`: Oberfläche
 - `sw.js`, `manifest.json`: Offline-App
-- `tests/`: `prep.py` (Bild → Rohdaten), `run.js` (Engine in Node), `check.py` (Dateien mit pyembroidery zurücklesen + Vorschau), `ui2.py` (Oberfläche mit Playwright)
+- `tests/`: `raw.py` + `core.js` + `view.py` (Kern in Node, Rücklesen mit pyembroidery, Vergleichsbild), `app.py` + `app2.py` (Oberfläche mit Playwright, Server auf Port 8123)

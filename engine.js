@@ -783,6 +783,6 @@
     return B.out();
   }
 
-  const api = { PEC, PEC_RGB, nearestThread, foregroundBox, analyze, generate, compose, writeDST, writePES, zip, asciiName };
+  const api = { cdist, blur, backgroundMask, kmeans, edt, skelGraph, PEC, PEC_RGB, nearestThread, foregroundBox, analyze, generate, compose, writeDST, writePES, zip, asciiName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StickEngine = api;
 })(typeof self !== 'undefined' ? self : this);
